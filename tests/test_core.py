@@ -1,0 +1,83 @@
+from datetime import datetime, timezone
+
+import pytest
+from pydantic import ValidationError
+
+from hybrid_retrieval import fuse_rankings, tokenize
+from index_database import build_document_chunks
+from rag_pipeline import format_source, prioritize_facility_ids
+from rag_schemas import GroundedAnswer
+
+
+def test_tokenize_normalizes_and_removes_stop_words():
+    assert tokenize("Dove si trova il CUP del Giglio 123?") == {
+        "dove",
+        "cup",
+        "giglio",
+    }
+
+
+def test_fuse_rankings_rewards_results_present_in_both_lists():
+    assert fuse_rankings(
+        ["vector-only", "shared"],
+        ["shared", "lexical-only"],
+        limit=2,
+    ) == ["shared", "vector-only"]
+
+
+def test_facility_name_prevents_cross_hospital_results():
+    chunks = {
+        "cto": (
+            "Il Presidio CTO offre servizi al cittadino.",
+            {"title": "Presidio CTO"},
+            0.8,
+        ),
+        "giglio": (
+            "Gli orari di visita sono pubblicati online.",
+            {"title": "Ospedale Giglio"},
+            0.2,
+        ),
+    }
+
+    result = prioritize_facility_ids(
+        "Quali sono gli orari di visita del CTO?",
+        ["giglio", "cto"],
+        chunks,
+    )
+
+    assert result == ["cto"]
+
+
+def test_grounded_answer_rejects_a_status_as_answer_text():
+    with pytest.raises(ValidationError):
+        GroundedAnswer(status="answered", answer="answered")
+
+
+def test_postgresql_documents_are_chunked_for_the_shared_collection():
+    document = {
+        "id": 7,
+        "title": "Documento di prova",
+        "content": "uno due tre quattro cinque",
+        "updated_at": datetime(2026, 1, 2, tzinfo=timezone.utc),
+    }
+
+    chunks = build_document_chunks(document, chunk_size=3, overlap=1)
+
+    assert [chunk["text"] for chunk in chunks] == [
+        "uno due tre",
+        "tre quattro cinque",
+    ]
+    assert chunks[0]["metadata"]["type"] == "postgresql"
+    assert chunks[0]["metadata"]["source"] == "postgresql:documents:7"
+
+
+def test_source_formatting_supports_pdf_and_postgresql():
+    assert format_source({
+        "type": "pdf",
+        "source": "manuale.pdf",
+        "page": 4,
+    }) == "manuale.pdf — pagina 4"
+    assert format_source({
+        "type": "postgresql",
+        "title": "Manuale interno",
+    }) == "Manuale interno"

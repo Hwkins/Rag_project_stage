@@ -1,0 +1,14 @@
+Titolo: Ospedale Giglio di Cefalù - reparti, servizi e ambulatori
+Categoria: reparti_ambulatori
+
+Ente: Fondazione Istituto G. Giglio di Cefalù. Data di verifica: 14 dicembre 2026. Fonte ufficiale: https://www.ospedalegiglio.it/reparti/
+
+Il portale ufficiale elenca i seguenti reparti e servizi: Anestesia e Rianimazione; Cardiologia; Chirurgia endocrina; Chirurgia Generale e Oncologica; Chirurgia Ortopedica della Colonna; Chirurgia senologica; Diagnostica per immagini; Farmacia; Medicina e Pneumologia; Medicina Nucleare; Neurologia; Oncologia.
+
+Sono inoltre elencati: Ortopedia e Traumatologia; Ostetricia e Ginecologia; Prericovero e Hospitalist; Pronto Soccorso; Riabilitazione e Lungodegenza; Senologia-Breast Unit; Servizio di Analgesia e Chirurgia Percutanea; Anatomia Patologica; Dermatologia; Endoscopia Digestiva; Oculistica; Patologia Clinica e Microbiologia Clinica; Psicologia Clinica; Urologia.
+
+La sezione ambulatori del portale elenca anche l'Ambulatorio screening neuropsicologico, l'Ambulatorio Obesità, l'Ambulatorio di Valutazione Nutrizionale, l'Ambulatorio Stomizzati e il Centro osteoporosi.
+
+L'elenco attesta la presenza delle strutture sul portale, ma non specifica automaticamente piano, stanza, modalità di prenotazione o orario di ogni attività. Per tali dettagli occorre consultare la pagina ufficiale della singola unità. Se il dettaglio non è presente nel corpus, il RAG deve dichiarare che l'informazione non è disponibile.
+
+Fonti: https://www.ospedalegiglio.it/reparti/ ; https://www.ospedalegiglio.it/reparti/page/2/ ; https://www.ospedalegiglio.it/reparti/page/3/ ; https://www.ospedalegiglio.it/ambulatori/

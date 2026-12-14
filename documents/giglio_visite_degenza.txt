@@ -1,0 +1,20 @@
+Titolo: Ospedale Giglio di Cefalù - orari di visita ai degenti
+Categoria: visite_degenza
+
+Ente: Fondazione Istituto G. Giglio di Cefalù. Data di verifica: 14 dicembre 2026. Fonte ufficiale: https://www.ospedalegiglio.it/orari-visite/ . Ultimo aggiornamento dichiarato: 28 gennaio 2026.
+
+È consentito l'ingresso di un solo visitatore o familiare per paziente. Nella stessa fascia oraria è consentita l'alternanza con un secondo visitatore. Per i pazienti che necessitano di assistenza continuativa è possibile una permanenza autorizzata dal responsabile dell'unità operativa e vidimata dalla Direzione Sanitaria.
+
+Non è consentito l'ingresso ai visitatori e familiari con sintomi respiratori. Durante la permanenza devono essere rispettate le misure di controllo delle infezioni, con particolare attenzione all'igiene delle mani e agli eventuali dispositivi di protezione indicati dall'unità operativa.
+
+Cardiologia: visite dalle 15:00 alle 16:00. Unità di Terapia Intensiva Cardiologica, UTIC: visite dalle 15:00 alle 16:00.
+
+Chirurgia: visite dalle 13:00 alle 14:00. Medicina: visite dalle 13:00 alle 14:00. Neurologia: visite dalle 13:00 alle 14:00. Ortopedia e Traumatologia: visite dalle 13:00 alle 14:00. Urologia: visite dalle 13:00 alle 14:00.
+
+Oncologia: visite dalle 13:00 alle 14:00 e dalle 18:30 alle 19:30. Riabilitazione e Unità Risveglio: visite dalle 13:00 alle 14:00 e dalle 18:30 alle 19:30.
+
+Ostetricia e Ginecologia: visite dalle 15:00 alle 16:00. Terapia Intensiva: visite dalle 17:30 alle 18:30.
+
+Gli orari sono soggetti a variazioni organizzative o sanitarie. Prima di una visita è opportuno consultare la pagina ufficiale o contattare la portineria.
+
+Fonte: https://www.ospedalegiglio.it/orari-visite/

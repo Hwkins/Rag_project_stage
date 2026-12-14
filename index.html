@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PresidiRAG</title>
+    <link rel="stylesheet" href="/static/style.css?v=20261130-3">
+    <script src="/static/mobius-logo.js?v=1" defer></script>
+</head>
+<body>
+    <div class="app-shell">
+        <aside class="sidebar">
+            <div class="brand">
+                <span class="brand-mark">
+                    <canvas
+                        class="mobius-logo mobius-logo-small"
+                        data-mobius-logo
+                        role="img"
+                        aria-label="Logo: nastro di Möbius bordeaux con bordo dorato"
+                    ></canvas>
+                </span>
+                <div>
+                    <strong>PresidiRAG</strong>
+                    <small>Assistente informativo</small>
+                </div>
+            </div>
+            <button id="new-chat" class="new-chat" type="button">
+                <span aria-hidden="true">＋</span> Nuova chat
+            </button>
+            <nav aria-label="Conversazioni">
+                <p class="nav-label">Conversazioni</p>
+                <div id="conversation-list" class="conversation-list"></div>
+            </nav>
+        </aside>
+
+        <main class="chat-panel">
+            <header class="chat-header">
+                <div>
+                    <p class="eyebrow">Assistente documentale</p>
+                    <h1 id="conversation-title">Nuova conversazione</h1>
+                </div>
+                <span class="connection-state"><i></i> PostgreSQL</span>
+            </header>
+
+            <section id="messages" class="messages" aria-live="polite">
+                <div id="empty-state" class="empty-state">
+                    <div class="empty-icon">
+                        <canvas
+                            class="mobius-logo mobius-logo-large"
+                            data-mobius-logo
+                            role="img"
+                            aria-label="Logo: nastro di Möbius bordeaux con bordo dorato"
+                        ></canvas>
+                    </div>
+                    <h2>Informazioni sui presidi sanitari</h2>
+                    <p>Consulta accessi, servizi, uffici e indicazioni logistiche presenti nelle fonti.</p>
+                </div>
+            </section>
+
+            <div class="composer-area">
+                <p id="app-status" class="app-status" role="status"></p>
+                <form id="message-form" class="composer">
+                    <label class="sr-only" for="search-mode">Ambito della ricerca</label>
+                    <select id="search-mode" aria-label="Ambito della ricerca">
+                        <option value="hybrid">Ibrida</option>
+                        <option value="documents" selected>Documenti</option>
+                        <option value="web">Web</option>
+                    </select>
+                    <label class="sr-only" for="question">Scrivi un messaggio</label>
+                    <textarea
+                        id="question"
+                        name="question"
+                        rows="1"
+                        minlength="3"
+                        maxlength="500"
+                        placeholder="Chiedi informazioni su un presidio o un servizio…"
+                        required
+                    ></textarea>
+                    <button type="submit" aria-label="Invia messaggio">↑</button>
+                </form>
+                <p class="disclaimer">Verifica sempre le fonti ufficiali. Il servizio non fornisce diagnosi, terapie né assistenza per emergenze.</p>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        const state = { activeConversationId: null, busy: false };
+        const conversationList = document.getElementById("conversation-list");
+        const conversationTitle = document.getElementById("conversation-title");
+        const messagesElement = document.getElementById("messages");
+        const emptyState = document.getElementById("empty-state");
+        const form = document.getElementById("message-form");
+        const questionInput = document.getElementById("question");
+        const searchMode = document.getElementById("search-mode");
+        const submitButton = form.querySelector("button");
+        const statusElement = document.getElementById("app-status");
+
+        async function apiRequest(url, options = {}) {
+            const response = await fetch(url, options);
+            const data = await response.json().catch(() => ({}));
+
+            if (!response.ok) {
+                throw new Error(data.detail || "La richiesta non può essere completata.");
+            }
+            return data;
+        }
+
+        function setBusy(isBusy, message = "") {
+            state.busy = isBusy;
+            questionInput.disabled = isBusy;
+            submitButton.disabled = isBusy;
+            statusElement.textContent = message;
+        }
+
+        function statusLabel(status) {
+            return {
+                answered: "Risposta dai documenti",
+                missing_information: "Informazione non disponibile",
+                not_relevant: "Nessuna fonte pertinente",
+            }[status] || "";
+        }
+
+        function createMessageElement(message, pending = false) {
+            const article = document.createElement("article");
+            article.className = `message ${message.role}${pending ? " pending" : ""}`;
+
+            const avatar = document.createElement("div");
+            avatar.className = "avatar";
+            avatar.textContent = message.role === "assistant" ? "O" : "Tu";
+
+            const body = document.createElement("div");
+            body.className = "message-body";
+
+            const text = document.createElement("p");
+            text.className = "message-text";
+            text.textContent = message.content;
+            body.appendChild(text);
+
+            if (message.status) {
+                const meta = document.createElement("div");
+                meta.className = `message-meta ${message.status}`;
+                meta.textContent = statusLabel(message.status);
+                body.appendChild(meta);
+            }
+
+            if (message.sources?.length) {
+                const sources = document.createElement("div");
+                sources.className = "sources";
+                const label = document.createElement("span");
+                label.textContent = "Fonti";
+                sources.appendChild(label);
+
+                for (const source of message.sources) {
+                    const isStructured = typeof source === "object";
+                    const chip = document.createElement(
+                        isStructured && source.url ? "a" : "span"
+                    );
+                    chip.className = "source-chip";
+                    chip.textContent = isStructured ? source.label : source;
+
+                    if (chip.tagName === "A") {
+                        chip.href = source.url;
+                        chip.target = "_blank";
+                        chip.rel = "noopener noreferrer";
+                    }
+                    sources.appendChild(chip);
+                }
+                body.appendChild(sources);
+            }
+
+            article.append(avatar, body);
+            return article;
+        }
+
+        function renderMessages(messages) {
+            messagesElement.replaceChildren();
+
+            if (!messages.length) {
+                messagesElement.appendChild(emptyState);
+                emptyState.hidden = false;
+                return;
+            }
+
+            for (const message of messages) {
+                messagesElement.appendChild(createMessageElement(message));
+            }
+            messagesElement.scrollTop = messagesElement.scrollHeight;
+        }
+
+        function renderConversationList(conversations) {
+            conversationList.replaceChildren();
+
+            for (const conversation of conversations) {
+                const button = document.createElement("button");
+                button.type = "button";
+                button.className = "conversation-item";
+                button.classList.toggle("active", conversation.id === state.activeConversationId);
+                button.textContent = conversation.title;
+                button.addEventListener("click", () => selectConversation(conversation.id));
+                conversationList.appendChild(button);
+            }
+        }
+
+        async function refreshConversations() {
+            const conversations = await apiRequest("/conversations");
+            renderConversationList(conversations);
+            return conversations;
+        }
+
+        async function createConversation() {
+            if (state.busy) return;
+            setBusy(true, "Creo una nuova conversazione…");
+            try {
+                const conversation = await apiRequest("/conversations", { method: "POST" });
+                state.activeConversationId = conversation.id;
+                await refreshConversations();
+                await selectConversation(conversation.id, true);
+            } finally {
+                setBusy(false);
+            }
+        }
+
+        async function selectConversation(conversationId, force = false) {
+            if (state.busy && !force) return;
+            state.activeConversationId = conversationId;
+            const data = await apiRequest(`/conversations/${conversationId}`);
+            conversationTitle.textContent = data.conversation.title;
+            renderMessages(data.messages);
+            await refreshConversations();
+            questionInput.focus();
+        }
+
+        async function initialize() {
+            setBusy(true, "Carico le conversazioni…");
+            try {
+                const conversations = await refreshConversations();
+                if (conversations.length) {
+                    state.activeConversationId = conversations[0].id;
+                    const data = await apiRequest(`/conversations/${state.activeConversationId}`);
+                    conversationTitle.textContent = data.conversation.title;
+                    renderMessages(data.messages);
+                    renderConversationList(conversations);
+                } else {
+                    setBusy(false);
+                    await createConversation();
+                    return;
+                }
+            } catch (error) {
+                statusElement.textContent = `Errore: ${error.message}`;
+            } finally {
+                setBusy(false);
+            }
+        }
+
+        form.addEventListener("submit", async (event) => {
+            event.preventDefault();
+            const question = questionInput.value.trim();
+            if (question.length < 3 || state.busy || !state.activeConversationId) return;
+
+            messagesElement.querySelector(".empty-state")?.remove();
+            messagesElement.appendChild(createMessageElement({ role: "user", content: question }));
+            const pending = createMessageElement({ role: "assistant", content: "Sto cercando nei documenti…" }, true);
+            messagesElement.appendChild(pending);
+            messagesElement.scrollTop = messagesElement.scrollHeight;
+            questionInput.value = "";
+            questionInput.style.height = "auto";
+            setBusy(true, "Elaborazione in corso…");
+
+            try {
+                const data = await apiRequest(
+                    `/conversations/${state.activeConversationId}/messages`,
+                    {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            question,
+                            mode: searchMode.value,
+                        }),
+                    },
+                );
+                conversationTitle.textContent = data.conversation.title;
+                pending.replaceWith(createMessageElement(data.assistant_message));
+                await refreshConversations();
+            } catch (error) {
+                pending.classList.remove("pending");
+                pending.classList.add("error");
+                pending.querySelector(".message-text").textContent = `Errore: ${error.message}`;
+            } finally {
+                setBusy(false);
+                questionInput.focus();
+            }
+        });
+
+        questionInput.addEventListener("input", () => {
+            questionInput.style.height = "auto";
+            questionInput.style.height = `${Math.min(questionInput.scrollHeight, 160)}px`;
+        });
+
+        questionInput.addEventListener("keydown", (event) => {
+            if (event.key === "Enter" && !event.shiftKey) {
+                event.preventDefault();
+                form.requestSubmit();
+            }
+        });
+
+        document.getElementById("new-chat").addEventListener("click", createConversation);
+        initialize();
+    </script>
+</body>
+</html>

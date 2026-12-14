@@ -1,0 +1,12 @@
+Titolo: Presidio CTO - orientamento e servizi verificati
+Categoria: orientamento_presidio
+
+Ente: Azienda Ospedaliera Ospedali Riuniti Villa Sofia-Cervello. Presidio: CTO. Data di verifica: 14 dicembre 2026.
+
+Il Presidio Ospedaliero CTO si trova in via Antonio Cassarà 2, Palermo. In alcuni documenti istituzionali l'indirizzo è scritto via Ninni Cassarà 2. Il presidio è descritto nei documenti di programmazione come una struttura a vocazione riabilitativa.
+
+L'elenco telefonico aziendale riporta presso il CTO l'Archivio Cartelle Cliniche, con interni 8403 e 8433, il servizio ticket, con interni 8992 e 8991, e la portineria, con interno 8479. La fonte non pubblica gli orari di apertura di questi servizi.
+
+Le informazioni disponibili non permettono di assegnare con certezza reparti e ambulatori ai singoli piani del CTO. Il sistema RAG deve quindi dichiarare che il piano non è indicato quando la domanda richiede un'ubicazione interna non presente nelle fonti.
+
+Fonti: https://piao.dfp.gov.it/data/documents/27337/PIAO_2022_2024_Piano_versione_editabile_integrato_0.pdf ; https://ftp.villasofia.it/olocms_ospedali_riuniti/files/pages/DOCUMENTO%20INDIRIZZO%20ALLA%20PROGETTAZIONE.pdf ; https://ftp.villasofia.it/olocms_ospedali_riuniti/files/pages/elenco_tel.pdf

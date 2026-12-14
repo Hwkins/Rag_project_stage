@@ -1,0 +1,23 @@
+services:
+  postgres:
+    image: postgres:17 
+
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:?Imposta POSTGRES_DB nel file .env}
+      POSTGRES_USER: ${POSTGRES_USER:?Imposta POSTGRES_USER nel file .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Imposta POSTGRES_PASSWORD nel file .env}
+
+    ports:
+      - "127.0.0.1:5433:5432"
+
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U \"$${POSTGRES_USER}\" -d \"$${POSTGRES_DB}\""]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  postgres_data:

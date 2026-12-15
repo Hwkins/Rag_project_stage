@@ -184,3 +184,26 @@ def test_hybrid_mode_uses_web_and_documents():
     assert response.json()["assistant_message"]["sources"][0]["url"] == (
         "https://example.com/source"
     )
+
+def test_archive_conversation():
+    with (
+        patch("api.initialize_chat_schema"),
+        patch("api.archive_conversation", return_value=True) as mocked_archive,
+    ):
+        response = client.post("/conversations/42/archive")
+
+    assert response.status_code == 204
+    assert response.content == b""
+    mocked_archive.assert_called_once_with(42)
+
+
+def test_archive_unknown_conversation_returns_404():
+    with (
+        patch("api.initialize_chat_schema"),
+        patch("api.archive_conversation", return_value=False) as mocked_archive,
+    ):
+        response = client.post("/conversations/999/archive")
+
+    assert response.status_code == 404
+    assert response.json() == {"detail": "Conversazione non trovata."}
+    mocked_archive.assert_called_once_with(999)

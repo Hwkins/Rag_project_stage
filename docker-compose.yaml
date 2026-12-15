@@ -1,3 +1,5 @@
+name: progetto_rag_tirocinio
+
 services:
   postgres:
     image: postgres:17 

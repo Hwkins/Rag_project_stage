@@ -131,6 +131,53 @@ button { cursor: pointer; }
     box-shadow: 0 5px 18px rgba(83, 42, 59, .07);
     font-weight: 650;
 }
+.conversation-row {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 2rem;
+    align-items: center;
+    gap: 0.25rem;
+}
+
+.conversation-row .conversation-item {
+    min-width: 0;
+    width: 100%;
+}
+
+.archive-conversation {
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 0.5rem;
+    background: transparent;
+    color: inherit;
+    font-size: 1.25rem;
+    line-height: 1;
+    cursor: pointer;
+    opacity: 0.55;
+    transition:
+        opacity 150ms ease,
+        color 150ms ease,
+        background-color 150ms ease;
+}
+
+.archive-conversation:hover,
+.archive-conversation:focus-visible {
+    color: #a12f45;
+    background: rgba(161, 47, 69, 0.12);
+    opacity: 1;
+}
+
+.archive-conversation:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: 2px;
+}
+
+.archive-conversation:disabled {
+    cursor: not-allowed;
+    opacity: 0.3;
+}
+
 
 .chat-panel {
     display: grid;

@@ -67,8 +67,13 @@ def initialize_chat_schema():
             id BIGINT GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
             title VARCHAR(200) NOT NULL DEFAULT 'Nuova conversazione',
             created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
-            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+            archived_at TIMESTAMPTZ
         )
+        """,
+        """
+        ALTER TABLE conversations
+        ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ
         """,
         """
         CREATE TABLE IF NOT EXISTS messages (
@@ -146,6 +151,7 @@ def list_conversations():
                 FROM conversations AS conversation
                 LEFT JOIN messages AS message
                     ON message.conversation_id = conversation.id
+                WHERE conversation.archived_at IS NULL
                 GROUP BY conversation.id
                 ORDER BY conversation.updated_at DESC, conversation.id DESC
                 """
@@ -162,11 +168,29 @@ def get_conversation(conversation_id):
                 SELECT id, title, created_at, updated_at
                 FROM conversations
                 WHERE id = %s
+                    AND archived_at IS NULL
                 """,
                 (conversation_id,),
             )
             return cursor.fetchone()
 
+def archive_conversation(conversation_id):
+    """Archivia una conversazione attiva senza eliminarne i dati."""
+    with get_connection() as connection:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                UPDATE conversations
+                SET
+                    archived_at = NOW(),
+                    updated_at = NOW()
+                WHERE id = %s
+                  AND archived_at IS NULL
+                RETURNING id
+                """,
+                (conversation_id,),
+            )
+            return cursor.fetchone() is not None
 
 def get_conversation_messages(conversation_id):
     """Carica i messaggi e le relative fonti nell'ordine di inserimento."""

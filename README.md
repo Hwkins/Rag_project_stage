@@ -1,4 +1,4 @@
-# RAG Presidi Sanitari
+# Progetto_rag_tirocinio
 
 Progetto di tirocinio per realizzare un sistema RAG (Retrieval-Augmented Generation) dedicato alle informazioni logistiche e amministrative dei presidi sanitari.
 

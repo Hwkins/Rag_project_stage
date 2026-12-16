@@ -2,7 +2,7 @@ from datetime import datetime
 from pathlib import Path
 from typing import Literal
 
-from fastapi import FastAPI, HTTPException, Request, status
+from fastapi import FastAPI, HTTPException, Request, Response, status
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from ollama import ResponseError
@@ -15,6 +15,7 @@ from database import (
     get_conversation_messages,
     initialize_chat_schema,
     list_conversations,
+    archive_conversation,
     save_chat_exchange,
 )
 from rag_pipeline import (
@@ -28,7 +29,7 @@ from settings import QUESTION_MAX_LENGTH, QUESTION_MIN_LENGTH
 
 
 app = FastAPI(
-    title="RAG Presidi Sanitari API",
+    title="Progetto_rag_tirocinio API",
     description=(
         "Ricerca documentale e risposte ancorate alle fonti sui presidi sanitari."
     ),
@@ -251,6 +252,20 @@ def read_conversation(conversation_id: int):
         "messages": messages,
     }
 
+@app.post(
+    "/conversations/{conversation_id}/archive",
+    status_code=status.HTTP_204_NO_CONTENT,
+)
+def archive_chat_conversation(conversation_id: int):
+    initialize_chat_schema()
+
+    if not archive_conversation(conversation_id):
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail="Conversazione non trovata.",
+        )
+
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 @app.post(
     "/conversations/{conversation_id}/messages",

@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PresidiRAG</title>
-    <link rel="stylesheet" href="/static/style.css?v=20261130-3">
+    <title>Progetto_rag_tirocinio</title>
+    <link rel="stylesheet" href="/static/style.css?v=20261215-1">
     <script src="/static/mobius-logo.js?v=1" defer></script>
 </head>
 <body>
@@ -20,7 +20,7 @@
                     ></canvas>
                 </span>
                 <div>
-                    <strong>PresidiRAG</strong>
+                    <strong>Progetto_rag_tirocinio</strong>
                     <small>Assistente informativo</small>
                 </div>
             </div>
@@ -187,19 +187,86 @@
             messagesElement.scrollTop = messagesElement.scrollHeight;
         }
 
+        async function archiveConversation(conversation) {
+            if (state.busy) return;
+
+            const confirmed = window.confirm(
+                `Archiviare la conversazione “${conversation.title}”?`,
+            );
+            if (!confirmed) return;
+
+            let createReplacement = false;
+            setBusy(true, "Archivio la conversazione…");
+
+            try {
+                await apiRequest(
+                    `/conversations/${conversation.id}/archive`,
+                    { method: "POST" },
+                );
+
+                const conversations = await refreshConversations();
+
+                if (state.activeConversationId === conversation.id) {
+                    if (conversations.length) {
+                        await selectConversation(conversations[0].id, true);
+                    } else {
+                        state.activeConversationId = null;
+                        conversationTitle.textContent = "Nuova conversazione";
+                        renderMessages([]);
+                        createReplacement = true;
+                    }
+                }
+
+                statusElement.textContent = "Conversazione archiviata.";
+            } catch (error) {
+                statusElement.textContent = `Errore: ${error.message}`;
+            } finally {
+                setBusy(false);
+            }
+
+            if (createReplacement) {
+                await createConversation();
+            }
+}
+
         function renderConversationList(conversations) {
             conversationList.replaceChildren();
 
             for (const conversation of conversations) {
-                const button = document.createElement("button");
-                button.type = "button";
-                button.className = "conversation-item";
-                button.classList.toggle("active", conversation.id === state.activeConversationId);
-                button.textContent = conversation.title;
-                button.addEventListener("click", () => selectConversation(conversation.id));
-                conversationList.appendChild(button);
+                const row = document.createElement("div");
+                row.className = "conversation-row";
+
+                const selectButton = document.createElement("button");
+                selectButton.type = "button";
+                selectButton.className = "conversation-item";
+                selectButton.classList.toggle(
+                    "active",
+                    conversation.id === state.activeConversationId,
+                );
+                selectButton.textContent = conversation.title;
+                selectButton.addEventListener(
+                    "click",
+                    () => selectConversation(conversation.id),
+                );
+
+                const archiveButton = document.createElement("button");
+                archiveButton.type = "button";
+                archiveButton.className = "archive-conversation";
+                archiveButton.textContent = "×";
+                archiveButton.title = "Archivia conversazione";
+                archiveButton.setAttribute(
+                    "aria-label",
+                    `Archivia la conversazione: ${conversation.title}`,
+                );
+                archiveButton.addEventListener("click", (event) => {
+                    event.stopPropagation();
+                    archiveConversation(conversation);
+                });
+
+                row.append(selectButton, archiveButton);
+                conversationList.appendChild(row);
             }
-        }
+}
 
         async function refreshConversations() {
             const conversations = await apiRequest("/conversations");

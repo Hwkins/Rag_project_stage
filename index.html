@@ -4,7 +4,24 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Progetto_rag_tirocinio</title>
-    <link rel="stylesheet" href="/static/style.css?v=20261215-1">
+    <script>
+        (() => {
+            const storageKey = "progetto-rag-theme";
+            let savedTheme = null;
+
+            try {
+                savedTheme = localStorage.getItem(storageKey);
+            } catch (_error) {
+                // Il tema di sistema resta disponibile se lo storage è bloccato.
+            }
+
+            const systemTheme = window.matchMedia("(prefers-color-scheme: dark)").matches
+                ? "dark"
+                : "light";
+            document.documentElement.dataset.theme = savedTheme || systemTheme;
+        })();
+    </script>
+    <link rel="stylesheet" href="/static/style.css?v=20261217-1">
     <script src="/static/mobius-logo.js?v=1" defer></script>
 </head>
 <body>
@@ -39,7 +56,19 @@
                     <p class="eyebrow">Assistente documentale</p>
                     <h1 id="conversation-title">Nuova conversazione</h1>
                 </div>
-                <span class="connection-state"><i></i> PostgreSQL</span>
+                <div class="header-actions">
+                    <button
+                        id="theme-toggle"
+                        class="theme-toggle"
+                        type="button"
+                        aria-label="Passa al tema scuro"
+                        aria-pressed="false"
+                        title="Cambia tema"
+                    >
+                        <span aria-hidden="true">☾</span>
+                    </button>
+                    <span class="connection-state"><i></i> PostgreSQL</span>
+                </div>
             </header>
 
             <section id="messages" class="messages" aria-live="polite">
@@ -92,8 +121,54 @@
         const form = document.getElementById("message-form");
         const questionInput = document.getElementById("question");
         const searchMode = document.getElementById("search-mode");
+        const themeToggle = document.getElementById("theme-toggle");
+        const themeToggleIcon = themeToggle.querySelector("span");
         const submitButton = form.querySelector("button");
         const statusElement = document.getElementById("app-status");
+        const themeStorageKey = "progetto-rag-theme";
+
+        function applyTheme(theme, persist = false) {
+            const normalizedTheme = theme === "dark" ? "dark" : "light";
+            const isDark = normalizedTheme === "dark";
+
+            document.documentElement.dataset.theme = normalizedTheme;
+            themeToggleIcon.textContent = isDark ? "☀" : "☾";
+            themeToggle.setAttribute("aria-pressed", String(isDark));
+            themeToggle.setAttribute(
+                "aria-label",
+                isDark ? "Passa al tema chiaro" : "Passa al tema scuro",
+            );
+
+            if (persist) {
+                try {
+                    localStorage.setItem(themeStorageKey, normalizedTheme);
+                } catch (_error) {
+                    // Il tema resta applicato anche se lo storage è bloccato.
+                }
+            }
+        }
+
+        themeToggle.addEventListener("click", () => {
+            const currentTheme = document.documentElement.dataset.theme;
+            applyTheme(currentTheme === "dark" ? "light" : "dark", true);
+        });
+
+        const systemTheme = window.matchMedia("(prefers-color-scheme: dark)");
+        systemTheme.addEventListener("change", (event) => {
+            let hasSavedTheme = false;
+
+            try {
+                hasSavedTheme = localStorage.getItem(themeStorageKey) !== null;
+            } catch (_error) {
+                // Senza storage, il tema continua a seguire il sistema.
+            }
+
+            if (!hasSavedTheme) {
+                applyTheme(event.matches ? "dark" : "light");
+            }
+        });
+
+        applyTheme(document.documentElement.dataset.theme);
 
         async function apiRequest(url, options = {}) {
             const response = await fetch(url, options);

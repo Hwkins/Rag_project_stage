@@ -3,6 +3,7 @@ from pathlib import Path
 
 import psycopg
 from psycopg.rows import dict_row
+from psycopg.types.json import Jsonb
 from dotenv import load_dotenv
 
 
@@ -74,6 +75,10 @@ def initialize_chat_schema():
         """
         ALTER TABLE conversations
         ADD COLUMN IF NOT EXISTS archived_at TIMESTAMPTZ
+        """,
+        """
+        ALTER TABLE conversations
+        ADD COLUMN IF NOT EXISTS workflow_state JSONB NOT NULL DEFAULT '{}'::JSONB
         """,
         """
         CREATE TABLE IF NOT EXISTS messages (
@@ -165,7 +170,7 @@ def get_conversation(conversation_id):
         with connection.cursor() as cursor:
             cursor.execute(
                 """
-                SELECT id, title, created_at, updated_at
+                SELECT id, title, created_at, updated_at, workflow_state
                 FROM conversations
                 WHERE id = %s
                     AND archived_at IS NULL
@@ -230,7 +235,12 @@ def get_conversation_messages(conversation_id):
             return cursor.fetchall()
 
 
-def save_chat_exchange(conversation_id, question, rag_result):
+def save_chat_exchange(
+    conversation_id,
+    question,
+    rag_result,
+    workflow_state=None,
+):
     """Salva domanda, risposta e fonti nella stessa transazione."""
     distances = rag_result.get("distances") or []
     best_distance = min(distances) if distances else None
@@ -311,10 +321,17 @@ def save_chat_exchange(conversation_id, question, rag_result):
                         THEN LEFT(%s, 200)
                         ELSE title
                     END,
-                    updated_at = NOW()
+                    updated_at = NOW(),
+                    workflow_state = COALESCE(%s, workflow_state)
                 WHERE id = %s
                 """,
-                (question, conversation_id),
+                (
+                    question,
+                    Jsonb(workflow_state)
+                    if workflow_state is not None
+                    else None,
+                    conversation_id,
+                ),
             )
 
     return user_message, assistant_message

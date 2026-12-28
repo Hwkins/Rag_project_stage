@@ -8,6 +8,10 @@ STOP_WORDS = {
     "una",
 }
 RRF_RANK_CONSTANT = 60
+CONTEXT_SCOPE_PATTERN = re.compile(
+    r"\s*\(riferito\s+a\s+[^)]*\)\s*",
+    re.IGNORECASE,
+)
 
 
 def tokenize(text):
@@ -16,11 +20,34 @@ def tokenize(text):
     return set(words) - STOP_WORDS
 
 
+def lexical_content(document, metadata):
+    """Esclude dai TXT l'intestazione ripetuta in ogni chunk.
+
+    Titolo e categoria restano disponibili nei metadati e nel filtro per
+    presidio, ma non devono falsare la rilevanza lessicale del contenuto.
+    """
+    if metadata.get("type") != "txt":
+        return document
+    _header, separator, body = document.partition("\n\n")
+    return body if separator else document
+
+
+def lexical_query(question):
+    """Rimuove dal ranking la sola etichetta di contesto aggiunta dall'API."""
+    return CONTEXT_SCOPE_PATTERN.sub(" ", question).strip()
+
+
 def lexical_search(question, collection, limit=2):
     """Ordina i chunk con una semplice ponderazione IDF dei termini condivisi."""
-    question_words = tokenize(question)
+    question_words = tokenize(lexical_query(question))
     stored = collection.get(include=["documents", "metadatas"])
-    tokenized_documents = [tokenize(document) for document in stored["documents"]]
+    tokenized_documents = [
+        tokenize(lexical_content(document, metadata))
+        for document, metadata in zip(
+            stored["documents"],
+            stored["metadatas"],
+        )
+    ]
     document_count = len(tokenized_documents)
     document_frequencies = {
         word: sum(word in document_words for document_words in tokenized_documents)

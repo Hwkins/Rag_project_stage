@@ -1,0 +1,14 @@
+Titolo: [mock] Borgonuovo | Uffici, referti e accessi
+Categoria: servizi_cittadino
+
+[mock] Il Presidio Borgonuovo usa due atri dimostrativi. Ovest serve CUP, accettazione e cassa; est serve uffici e diagnostica. Il passaggio tra gli atri è al piano terra, attraverso la galleria interna viola.
+
+[mock] URP e informazioni amministrative. L’ufficio E1 è nell’atrio est e apre lunedì, mercoledì e venerdì 09:30–12:30, giovedì 14:00–16:00. Per verificare una segnalazione già aperta nel flusso di prova serve il relativo numero di pratica.
+
+[mock] Ufficio pratiche E2. Riceve richieste di verifica di pagamento, duplicati e pratiche di rimborso martedì e venerdì 09:00–11:30. Una ricevuta senza riferimento all’appuntamento richiede il controllo del collegamento fra le due registrazioni demo.
+
+[mock] Diagnostica. Atrio est, primo piano, corridoio viola, banco D1. Accettazione lunedì–venerdì 08:00–15:00. Il ritiro referti in busta è al banco D2, lunedì e giovedì 12:00–14:30. Nel flusso di prova il ritiro per delega richiede il codice della pratica.
+
+[mock] Visite e accessi. Le degenze ordinarie sono al secondo piano dell’ala est. Fascia simulata feriale 17:00–18:30; festivi 16:00–18:00. Il punto accoglienza est fornisce indicazioni agli accompagnatori dalle 08:00 alle 18:30.
+
+[mock] Sede distaccata immaginaria Borgonuovo Nord. Il punto N1 accetta soltanto gli appuntamenti il cui promemoria riporta la sede Nord, lunedì–venerdì 08:20–12:20. Non sono presenti cassa né archivio cartelle.

@@ -1,0 +1,14 @@
+Titolo: [mock] Aurora | Ingressi, ambulatori e visite
+Categoria: orientamento
+
+[mock] Ingressi del Presidio Aurora. L’ingresso A porta a CUP, ticket e ascensori blu; l’ingresso B porta a URP e uffici amministrativi; l’ingresso C serve il padiglione degenze. Le lettere sono segnaletica interna immaginaria.
+
+[mock] Ambulatori. La cardiologia è al primo piano del corridoio blu, stanza A-112; dermatologia è al secondo piano del corridoio blu, stanza A-208. Le accettazioni si trovano davanti alle rispettive sale di attesa. Il banco al piano terra gestisce invece il ticket.
+
+[mock] Radiologia e referti. Dall’ingresso A si scende al piano -1 con l’ascensore blu, poi si segue la linea arancione. L’accettazione R1 riceve lunedì–venerdì 07:30–15:30; il ritiro dei referti cartacei è presso R2 lunedì, mercoledì e venerdì 12:00–14:00.
+
+[mock] Accessibilità. Nel presidio demo l’ingresso A ha una rampa e due ascensori. Dall’atrio alla radiologia si usa l’ascensore, mentre l’ingresso C dispone di un percorso in piano verso gli ascensori verdi della degenza.
+
+[mock] Visite ai degenti. Nel padiglione C la fascia ordinaria simulata è 16:30–18:00 nei feriali e 15:30–17:30 nei festivi. Il punto informazioni C0 verifica il reparto e indica il piano. I reparti con regole particolari hanno una fascia dedicata.
+
+[mock] Trasferimento di stanza. Se il numero sul promemoria è diverso da quello esposto nel reparto, nel flusso di prova il visitatore torna al banco C0, senza usare il numero precedente per accedere a un’altra stanza.

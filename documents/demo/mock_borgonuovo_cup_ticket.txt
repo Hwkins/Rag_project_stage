@@ -1,0 +1,14 @@
+Titolo: [mock] Borgonuovo | CUP, accettazione e ticket
+Categoria: prenotazioni_ticket
+
+[mock] CUP dell’Ospedale Borgonuovo, atrio ovest, sportello O2. Aperto lunedì e giovedì 08:30–12:45 e 14:00–16:00; martedì, mercoledì e venerdì 08:30–12:45. Nel periodo demo lo sportello non apre il sabato.
+
+[mock] Accettazione delle visite presso O4. Aperta feriali 07:50–15:45. Il banco legge il promemoria, conferma la presenza e indica il corridoio ambulatoriale. Se l’appuntamento è nella sede distaccata, O4 indica l’errore di sede senza segnare l’arrivo.
+
+[mock] Pagamento ticket allo sportello O3, atrio ovest. Lunedì–venerdì 08:00–13:30; martedì e giovedì anche 14:30–16:15. Nel caso demo il pagamento è solo con carta; il totem est eroga una ricevuta di prova con lo stesso identificativo dell’operazione.
+
+[mock] Promemoria senza codice. Lo sportello CUP O2 ristampa il promemoria dopo verifica dell’identificativo della prenotazione. Il totem non consente una ricerca per nominativo; la cassa O3 richiede il codice prima di associare il pagamento.
+
+[mock] Importo contestato. O3 stampa il riepilogo simulato, mentre O2 controlla prestazione e dati della prenotazione. Per richieste successive alla prestazione l’ufficio pratiche E2 riceve martedì e venerdì 09:00–11:30.
+
+[mock] Disdetta. Nella procedura simulata O2 registra l’annullamento fino alle 15:00 del giorno lavorativo precedente. Se è già stata prodotta una ricevuta, l’annullamento dell’appuntamento non apre automaticamente la pratica di rimborso.

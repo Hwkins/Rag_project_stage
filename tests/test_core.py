@@ -1,9 +1,10 @@
 from datetime import datetime, timezone
+from unittest.mock import Mock
 
 import pytest
 from pydantic import ValidationError
 
-from hybrid_retrieval import fuse_rankings, tokenize
+from hybrid_retrieval import fuse_rankings, lexical_search, tokenize
 from index_database import build_document_chunks
 from rag_pipeline import format_source, prioritize_facility_ids
 from rag_schemas import GroundedAnswer
@@ -23,6 +24,29 @@ def test_fuse_rankings_rewards_results_present_in_both_lists():
         ["shared", "lexical-only"],
         limit=2,
     ) == ["shared", "vector-only"]
+
+
+def test_lexical_search_ignores_repeated_txt_header():
+    collection = Mock()
+    collection.get.return_value = {
+        "ids": ["header-only", "cup-hours"],
+        "documents": [
+            "Titolo: Ospedale Giglio - CUP\nCategoria: prenotazioni\n\nEnte: Fondazione Giglio.",
+            "Titolo: Ospedale Giglio - CUP\nCategoria: prenotazioni\n\nIl CUP è aperto dalle 8:30 alle 13:00.",
+        ],
+        "metadatas": [
+            {"type": "txt"},
+            {"type": "txt"},
+        ],
+    }
+
+    results = lexical_search(
+        "orari apertura CUP (riferito a Fondazione Istituto G. Giglio)",
+        collection,
+        limit=2,
+    )
+
+    assert [result["id"] for result in results] == ["cup-hours"]
 
 
 def test_facility_name_prevents_cross_hospital_results():

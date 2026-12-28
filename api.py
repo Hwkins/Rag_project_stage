@@ -7,7 +7,13 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from ollama import ResponseError
 from psycopg import Error as PsycopgError
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import (
+    BaseModel,
+    ConfigDict,
+    Field,
+    ValidationError,
+    model_validator,
+)
 from database import (
     DatabaseConfigurationError,
     create_conversation,
@@ -18,14 +24,38 @@ from database import (
     archive_conversation,
     save_chat_exchange,
 )
+from facility_registry import (
+    find_facility_in_text,
+    get_facility_by_id,
+    has_documented_general_directions,
+    resolve_facility,
+)
 from rag_pipeline import (
     NoChunksFoundError,
     answer_question,
     retrieve_chunks,
 )
+from route_intent import (
+    ConversationWorkflowState,
+    RouteWorkflowState,
+    analyze_message,
+    build_route_clarification_result,
+    build_smalltalk_result,
+)
 from web_rag import answer_web_question
 from web_search import WebSearchConfigurationError, WebSearchError
 from settings import QUESTION_MAX_LENGTH, QUESTION_MIN_LENGTH
+from route_service import (
+    DirectionsError,
+    GeocodingError,
+    RouteConfigurationError,
+)
+from route_workflow import (
+    AmbiguousLocationError,
+    build_route_ambiguity_result,
+    build_route_chat_result,
+    plan_route,
+)
 
 
 app = FastAPI(
@@ -107,6 +137,47 @@ async def handle_web_configuration_error(
 async def handle_web_search_error(_request: Request, error: WebSearchError):
     return JSONResponse(status_code=502, content={"detail": str(error)})
 
+@app.exception_handler(RouteConfigurationError)
+async def handle_route_configuration_error(
+    _request: Request,
+    error: RouteConfigurationError,
+):
+    return JSONResponse(
+        status_code=503,
+        content={"detail": str(error)},
+    )
+
+
+@app.exception_handler(GeocodingError)
+async def handle_geocoding_error(
+    _request: Request,
+    error: GeocodingError,
+):
+    return JSONResponse(
+        status_code=502,
+        content={"detail": str(error)},
+    )
+
+
+@app.exception_handler(DirectionsError)
+async def handle_directions_error(
+    _request: Request,
+    error: DirectionsError,
+):
+    return JSONResponse(
+        status_code=502,
+        content={"detail": str(error)},
+    )
+
+@app.exception_handler(AmbiguousLocationError)
+async def handle_ambiguous_location_error(
+    _request: Request,
+    error: AmbiguousLocationError,
+):
+    return JSONResponse(
+        status_code=status.HTTP_409_CONFLICT,
+        content={"detail": str(error)},
+    )
 
 class QuestionRequest(BaseModel):
     model_config = ConfigDict(str_strip_whitespace=True)
@@ -118,8 +189,33 @@ class QuestionRequest(BaseModel):
     )
 
 
+
 class ChatMessageRequest(QuestionRequest):
-    mode: Literal["documents", "web", "hybrid"] = "documents"
+    mode: Literal["documents", "web", "hybrid", "route"] = "documents"
+    origin: str | None = Field(
+        default=None,
+        min_length=3,
+        max_length=200,
+    )
+    destination: str | None = Field(
+        default=None,
+        min_length=3,
+        max_length=200,
+    )
+
+    @model_validator(mode="after")
+    def validate_route_fields(self):
+        if self.mode == "route" and (
+            self.origin is None
+            or self.destination is None
+        ):
+            raise ValueError(
+                "Origine e destinazione sono obbligatorie "
+                "nella modalità percorso."
+            )
+
+        return self
+
 
 
 class RagResponse(BaseModel):
@@ -140,6 +236,39 @@ class SearchResult(BaseModel):
 class SearchResponse(BaseModel):
     question: str
     results: list[SearchResult]
+
+class RouteRequest(BaseModel):
+    model_config = ConfigDict(str_strip_whitespace=True)
+
+    origin: str = Field(
+        min_length=3,
+        max_length=200,
+        description="Indirizzo completo di partenza.",
+    )
+    destination: str = Field(
+        min_length=3,
+        max_length=200,
+        description="Indirizzo completo di destinazione.",
+    )
+
+
+class GeocodedLocationResponse(BaseModel):
+    label: str
+    longitude: float
+    latitude: float
+
+
+class RouteStepResponse(BaseModel):
+    instruction: str
+    distance_meters: float
+
+
+class RouteResponse(BaseModel):
+    origin: GeocodedLocationResponse
+    destination: GeocodedLocationResponse
+    distance_km: float
+    duration_minutes: float
+    steps: list[RouteStepResponse]
 
 
 class ConversationSummary(BaseModel):
@@ -184,6 +313,26 @@ def conversation_with_count(conversation, message_count=0):
     return {**conversation, "message_count": message_count}
 
 
+def answer_route_chat_question(
+    question: str,
+    origin: str,
+    destination: str,
+    prefer_destination_locality: bool = False,
+) -> dict[str, object]:
+    """Calcola un percorso o formula una richiesta di chiarimento salvabile."""
+
+    try:
+        route_plan = plan_route(
+            origin,
+            destination,
+            prefer_destination_locality=prefer_destination_locality,
+        )
+    except AmbiguousLocationError as error:
+        return build_route_ambiguity_result(error)
+
+    return build_route_chat_result(route_plan, question)
+
+
 @app.get("/health")
 def health_check():
     return {"status": "ok"}
@@ -218,6 +367,40 @@ def search_documents(request: QuestionRequest):
         )
     return {"question": request.question, "results": search_results}
 
+@app.post("/routes", response_model=RouteResponse)
+def calculate_route(request: RouteRequest):
+    plan = plan_route(
+        request.origin,
+        request.destination,
+    )
+
+    return {
+        "origin": {
+            "label": plan.origin.label,
+            "longitude": plan.origin.coordinates.longitude,
+            "latitude": plan.origin.coordinates.latitude,
+        },
+        "destination": {
+            "label": plan.destination.label,
+            "longitude": plan.destination.coordinates.longitude,
+            "latitude": plan.destination.coordinates.latitude,
+        },
+        "distance_km": round(
+            plan.directions.distance_meters / 1000,
+            2,
+        ),
+        "duration_minutes": round(
+            plan.directions.duration_seconds / 60,
+            1,
+        ),
+        "steps": [
+            {
+                "instruction": step.instruction,
+                "distance_meters": step.distance_meters,
+            }
+            for step in plan.directions.steps
+        ],
+    }
 
 @app.post(
     "/conversations",
@@ -279,29 +462,144 @@ def send_chat_message(conversation_id: int, request: ChatMessageRequest):
         raise HTTPException(status_code=404, detail="Conversazione non trovata.")
 
     previous_messages = get_conversation_messages(conversation_id)
-    previous_questions = [
-        message["content"]
-        for message in previous_messages
-        if message["role"] == "user"
-    ][-3:]
-    retrieval_query = "\n".join([*previous_questions, request.question])
+    retrieval_query = request.question
 
-    if request.mode == "documents":
-        result = answer_question(
+    workflow_state = ConversationWorkflowState.model_validate(
+        conversation.get("workflow_state") or {}
+    )
+    analysis = None
+    if request.mode != "route":
+        analysis = analyze_message(
             request.question,
-            retrieval_query=retrieval_query,
+            route_state=workflow_state.route,
+            information_context=workflow_state.last_information_query,
         )
+
+    next_state = workflow_state.model_copy(deep=True)
+    if request.mode == "route":
+        next_state.last_information_query = None
+        result = answer_route_chat_question(
+            request.question,
+            request.origin,
+            request.destination,
+        )
+        destination_facility = resolve_facility(request.destination)
+        next_state.active_facility_id = (
+            destination_facility.facility_id
+            if destination_facility is not None
+            else None
+        )
+        next_state.route = (
+            RouteWorkflowState(
+                origin=request.origin,
+                destination=request.destination,
+            )
+            if result["status"] == "missing_information"
+            else None
+        )
+    elif analysis is not None and analysis.intent == "smalltalk":
+        result = build_smalltalk_result(analysis)
+    elif analysis is not None and analysis.is_route:
+        next_state.last_information_query = None
+        destination_facility = resolve_facility(
+            analysis.destination or ""
+        )
+        if destination_facility is not None:
+            next_state.active_facility_id = (
+                destination_facility.facility_id
+            )
+
+        if (
+            analysis.origin is None
+            or analysis.destination is None
+        ):
+            result = build_route_clarification_result(analysis)
+            next_state.route = RouteWorkflowState(
+                origin=analysis.origin,
+                destination=analysis.destination,
+            )
+        elif has_documented_general_directions(
+            analysis.origin,
+            analysis.destination,
+        ):
+            documented_question = (
+                f"Dove si trova {analysis.destination} e come si "
+                f"raggiunge in auto da {analysis.origin}?"
+            )
+            result = answer_question(
+                documented_question,
+                retrieval_query=(
+                    f"{retrieval_query}\n{documented_question}"
+                ),
+            )
+            next_state.route = None
+        else:
+            result = answer_route_chat_question(
+                request.question,
+                analysis.origin,
+                analysis.destination,
+                prefer_destination_locality=True,
+            )
+            next_state.route = (
+                RouteWorkflowState(
+                    origin=analysis.origin,
+                    destination=analysis.destination,
+                )
+                if result["status"] == "missing_information"
+                else None
+            )
     else:
-        result = answer_web_question(
-            request.question,
-            retrieval_query=retrieval_query,
-            include_documents=request.mode == "hybrid",
+        mentioned_facility = find_facility_in_text(request.question)
+        if mentioned_facility is not None:
+            if (
+                next_state.active_facility_id
+                != mentioned_facility.facility_id
+            ):
+                next_state.last_information_query = None
+            next_state.active_facility_id = mentioned_facility.facility_id
+        active_facility = mentioned_facility or get_facility_by_id(
+            next_state.active_facility_id
         )
+        next_state.route = None
+
+        scoped_question = request.question
+        scoped_retrieval_query = scoped_question
+        if active_facility is not None and mentioned_facility is None:
+            scope = active_facility.canonical_name
+            scoped_question = f"{request.question} (riferito a {scope})"
+            scoped_retrieval_query = scoped_question
+
+        if (
+            analysis is not None
+            and analysis.is_follow_up
+            and next_state.last_information_query
+        ):
+            scoped_retrieval_query = (
+                f"{next_state.last_information_query}\n"
+                f"{scoped_retrieval_query}"
+            )
+
+        next_state.last_information_query = scoped_retrieval_query
+
+        if request.mode == "documents":
+            result = answer_question(
+                scoped_question,
+                retrieval_query=scoped_retrieval_query,
+            )
+        else:
+            result = answer_web_question(
+                scoped_question,
+                retrieval_query=scoped_retrieval_query,
+                include_documents=request.mode == "hybrid",
+            )
+
     user_message, assistant_message = save_chat_exchange(
         conversation_id,
         request.question,
         result,
+        workflow_state=next_state.as_storage(),
     )
+
     updated_conversation = get_conversation(conversation_id)
 
     return {

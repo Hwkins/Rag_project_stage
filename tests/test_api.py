@@ -4,6 +4,7 @@ import pytest
 from fastapi.testclient import TestClient
 
 from api import app
+from grounding import GroundingReview, number_sentences
 from rag_pipeline import NoChunksFoundError
 from rag_schemas import GroundedAnswer
 from route_service import (
@@ -139,6 +140,7 @@ def test_pipeline_preserves_the_three_response_states(
     with (
         patch("rag_pipeline.retrieve_hybrid_chunks") as mocked_retrieve,
         patch("rag_pipeline.generate_structured_answer") as mocked_generate,
+        patch("grounding.review_grounding", side_effect=approve_mock_evidence),
     ):
         mocked_retrieve.return_value = (
             [
@@ -215,6 +217,7 @@ def test_pdf_sources_are_deduplicated_by_page(status, expected_sources):
     with (
         patch("rag_pipeline.retrieve_hybrid_chunks") as mocked_retrieve,
         patch("rag_pipeline.generate_structured_answer") as mocked_generate,
+        patch("grounding.review_grounding", side_effect=approve_mock_evidence),
     ):
         mocked_retrieve.return_value = (
             ["Testo A", "Testo B", "Testo C"],
@@ -232,6 +235,16 @@ def test_pdf_sources_are_deduplicated_by_page(status, expected_sources):
     context = mocked_generate.call_args.args[1]
     assert context.count("Fonte: giglio_guida_rapida.pdf — pagina 1") == 2
     assert "Fonte: giglio_guida_rapida.pdf — pagina 2" in context
+
+
+def approve_mock_evidence(_question, passages, _answer):
+    _, passage_by_id = number_sentences(passages)
+    return GroundingReview(
+        assessment="Controllo simulato per isolare il contratto dell'API.",
+        verdict="supported",
+        support_ids=list(passage_by_id),
+        issues=[],
+    )
 
 
 def test_routes_returns_normalized_directions():

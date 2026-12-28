@@ -1,10 +1,12 @@
+from grounding import verified_answer
 from rag_pipeline import (
     NoChunksFoundError,
-    build_context,
+    document_passages,
     generate_structured_answer,
     get_unique_source_titles,
     retrieve_hybrid_chunks,
 )
+from settings import MOCK_CORPUS
 from web_search import build_web_context, search_web
 
 
@@ -12,23 +14,23 @@ def answer_web_question(question, retrieval_query=None, include_documents=False)
     """Genera una risposta usando il web e, opzionalmente, i documenti locali."""
     query = retrieval_query or question
     web_results = search_web(query)
-    context_parts = []
     documents = []
     metadatas = []
     distances = []
 
-    if include_documents:
+    # La modalità ibrida web non deve mescolare le fonti pubbliche con il mock.
+    if include_documents and not MOCK_CORPUS:
         try:
             documents, metadatas, distances = retrieve_hybrid_chunks(query)
         except NoChunksFoundError:
             pass
-        else:
-            context_parts.append(build_context(documents, metadatas))
-
-    context_parts.append(build_web_context(web_results))
-    result = generate_structured_answer(
+    passages = document_passages(documents, metadatas)
+    passages.extend(build_web_context([item]) for item in web_results)
+    result, cited_indices = verified_answer(
         question,
-        "\n\n".join(part for part in context_parts if part),
+        "\n\n".join(passages),
+        passages,
+        generate_structured_answer,
     )
     is_relevant = result.status != "not_relevant"
     sources = []
@@ -40,9 +42,15 @@ def answer_web_question(question, retrieval_query=None, include_documents=False)
                 "url": None,
                 "type": "document",
             }
-            for label in get_unique_source_titles(metadatas)
+            for label in get_unique_source_titles(
+                [metadatas[index] for index in cited_indices if index < len(documents)]
+            )
         )
-        sources.extend(web_result.as_source() for web_result in web_results)
+        sources.extend(
+            web_results[index - len(documents)].as_source()
+            for index in cited_indices
+            if index >= len(documents)
+        )
 
     return {
         "status": result.status,

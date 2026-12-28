@@ -1,0 +1,14 @@
+Titolo: [mock] Aurora | CUP e prenotazioni
+Categoria: prenotazioni
+
+[mock] Sportello CUP del Presidio Aurora, ingresso A, piano terra, sportelli A1 e A2. Apertura lunedì, mercoledì e venerdì 08:15–13:15; martedì e giovedì 08:15–13:15 e 14:30–16:30. Sabato chiuso. L’erogatore emette l’ultimo numero 15 minuti prima della chiusura.
+
+[mock] Prenotazione di una prima visita. Nel caso dimostrativo servono il codice della prescrizione, il codice fiscale fittizio e l’indicazione della prestazione richiesta. L’operatore propone uno slot e consegna un promemoria con codice di prenotazione, data, sede e ambulatorio.
+
+[mock] Spostamento e annullamento. Lo sportello A2 riceve le richieste entro le 12:00 del giorno lavorativo precedente. Per identificare l’appuntamento si presenta il codice di prenotazione. Il cambio va considerato concluso solo dopo la stampa del nuovo promemoria.
+
+[mock] Sportello CUP rapido. Martedì e giovedì dalle 08:15 alle 10:00 la postazione A1 riceve soltanto chi deve ristampare un promemoria o confermare una prenotazione; nuove richieste e variazioni passano da A2.
+
+[mock] Prenotazione per delega. La procedura simulata prevede una delega firmata, gli identificativi fittizi di delegante e delegato e il codice della prescrizione. In assenza del codice, la postazione può spiegare la procedura ma non inserire la prenotazione.
+
+[mock] Sportello informazioni. Il punto A0, prima dei tornelli dell’ingresso A, è aperto feriali 07:45–17:00. Indica il percorso interno e distribuisce le mappe del presidio; non cambia appuntamenti e non incassa ticket.

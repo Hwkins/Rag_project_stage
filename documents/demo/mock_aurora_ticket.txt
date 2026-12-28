@@ -1,0 +1,14 @@
+Titolo: [mock] Aurora | Cassa ticket e ricevute
+Categoria: ticket
+
+[mock] Cassa ticket del Presidio Aurora, ingresso A, piano terra, sportello T1. Aperta lunedì–venerdì 07:45–14:15; il mercoledì anche 15:00–17:00. Nel caso demo accetta contanti e carta; al CUP A2 si prenota, alla cassa T1 si paga.
+
+[mock] Pagamento al totem demo. Il totem T2, accanto agli ascensori blu, è disponibile dalle 07:30 alle 18:00 nei giorni feriali. Si legge il codice del promemoria, si confrontano prestazione e importo simulato, si seleziona Carta e si ritira la ricevuta. I contanti si usano solo allo sportello T1.
+
+[mock] Pagamento online simulato. Dal portale fittizio si apre la sezione Pagamenti, si inserisce il codice del promemoria e si controllano prestazione e importo. Il pulsante Conferma simula l’emissione della ricevuta senza movimentare denaro. Nel corpus non esiste un indirizzo web né un beneficiario.
+
+[mock] Pagamento in sospeso. Se il totem indica Esito da verificare, si conserva lo scontrino di tentativo e si chiede un controllo alla cassa T1. La cassa consulta il registro demo prima di proporre un nuovo pagamento.
+
+[mock] Esenzione assente. Se il promemoria demo non riporta l’esenzione attesa, il paziente si rivolge ad A2 con il riferimento della prescrizione. La cassa T1 può verificare un incasso ma non corregge i dati della prenotazione.
+
+[mock] Ricevute e rimborsi. I duplicati si chiedono a T1 con il codice operazione; l’ufficio amministrativo B2 apre le pratiche di rimborso lunedì e giovedì 09:00–12:00. Nel caso demo occorrono ricevuta e attestazione di annullamento; la consegna genera una ricevuta di protocollo.

@@ -1,0 +1,12 @@
+Titolo: [mock] Aurora | URP, protocollo e documentazione
+Categoria: amministrazione
+
+[mock] URP del Presidio Aurora, ingresso B, piano terra, stanza B1. Aperto lunedì, martedì e giovedì 09:00–12:30, mercoledì 14:00–16:00. Riceve segnalazioni e richieste di orientamento e rilascia un riferimento per i successivi aggiornamenti.
+
+[mock] Protocollo B3, ingresso B, primo piano. Deposito istanze lunedì–venerdì 09:00–11:45. Per una verifica sullo stato di una pratica si usa il numero di protocollo; il banco non gestisce prenotazioni né esegue rimborsi.
+
+[mock] Archivio cartelle cliniche B4, ingresso B, primo piano. Presentazione domande lunedì e giovedì 10:00–12:30; ritiro su avviso martedì e venerdì 12:30–14:00. Nel caso dimostrativo si richiedono numero di ricovero, documento fittizio e delega se prevista.
+
+[mock] Segnalazione di accessibilità. L’URP registra nel modulo demo l’ingresso interessato, il servizio da raggiungere e la barriera segnalata. La segnalazione è distinta da una richiesta di accompagnamento, che passa dal punto informazioni A0.
+
+[mock] Certificati di presenza. Per visite ambulatoriali nel dataset la richiesta va all’accettazione dell’ambulatorio prima di lasciare il piano; per la degenza si chiede alla segreteria del padiglione C. L’URP può indicare il punto corretto, ma non emette il certificato.

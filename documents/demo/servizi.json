@@ -1,0 +1,51 @@
+{
+  "aliases": {
+    "accettazione": ["accettazione", "o4"],
+    "ambulatori": ["ambulatorio", "ambulatori", "cardiologia", "dermatologia"],
+    "cartelle": ["cartella clinica", "cartelle cliniche", "b4"],
+    "cassa": ["cassa", "cassa ticket", "t1", "o3"],
+    "certificati": ["certificato di presenza", "certificati di presenza"],
+    "cup": ["cup", "prenotare", "prenotazione", "prenotazioni", "disdetta", "a1", "a2", "o2"],
+    "degenza": ["degenti", "degenza", "degenze", "visitatori", "c0"],
+    "diagnostica": ["diagnostica", "radiologia", "referto", "referti", "r1", "r2", "d1", "d2"],
+    "informazioni": ["punto informazioni", "a0"],
+    "orientamento": ["atrio", "ingresso", "ingressi", "rampa", "ascensore", "accessibilità"],
+    "pagamento_online": ["pagamento online", "portale pagamenti"],
+    "protocollo": ["protocollo", "b3"],
+    "ricevute": ["duplicato", "duplicati", "ristampa della ricevuta"],
+    "rimborso": ["rimborso", "rimborsi", "rimborsare", "b2", "e2"],
+    "sede_nord": ["borgonuovo nord", "sede nord", "n1"],
+    "totem": ["totem", "t2"],
+    "urp": ["urp", "b1", "e1"]
+  },
+  "documents": {
+    "mock_aurora_amministrazione.txt": [
+      ["urp"], ["protocollo", "rimborso"], ["cartelle"],
+      ["urp", "informazioni", "orientamento"], ["certificati", "accettazione", "degenza"]
+    ],
+    "mock_aurora_cup.txt": [
+      ["cup"], ["cup"], ["cup"], ["cup"], ["cup"], ["informazioni", "orientamento"]
+    ],
+    "mock_aurora_orientamento.txt": [
+      ["orientamento", "cup", "cassa", "urp", "degenza"],
+      ["ambulatori", "orientamento", "accettazione"],
+      ["diagnostica", "orientamento", "accettazione"],
+      ["orientamento", "diagnostica", "degenza"],
+      ["degenza"], ["degenza"]
+    ],
+    "mock_aurora_ticket.txt": [
+      ["cassa"], ["totem", "cassa"], ["pagamento_online"],
+      ["totem", "cassa"], ["cup", "cassa"], ["rimborso", "ricevute"]
+    ],
+    "mock_borgonuovo_cup_ticket.txt": [
+      ["cup"], ["accettazione", "sede_nord"], ["cassa", "totem"],
+      ["cup", "totem", "cassa"], ["cup", "cassa", "rimborso"], ["cup", "rimborso"]
+    ],
+    "mock_borgonuovo_uffici_orientamento.txt": [
+      ["orientamento", "cup", "accettazione", "cassa", "diagnostica"],
+      ["urp"], ["rimborso", "ricevute", "cassa"],
+      ["diagnostica", "accettazione", "orientamento"],
+      ["degenza", "informazioni"], ["sede_nord", "cassa", "cartelle"]
+    ]
+  }
+}

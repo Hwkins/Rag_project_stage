@@ -4,7 +4,7 @@ from unittest.mock import Mock
 import pytest
 from pydantic import ValidationError
 
-from hybrid_retrieval import fuse_rankings, lexical_search, tokenize
+from hybrid_retrieval import fuse_rankings, lexical_search, select_schedule_passages, tokenize
 from index_database import build_document_chunks
 from rag_pipeline import format_source, prioritize_facility_ids
 from rag_schemas import GroundedAnswer
@@ -75,6 +75,30 @@ def test_facility_name_prevents_cross_hospital_results():
 def test_grounded_answer_rejects_a_status_as_answer_text():
     with pytest.raises(ValidationError):
         GroundedAnswer(status="answered", answer="answered")
+
+
+@pytest.mark.parametrize(("question", "expected"), [
+    ("Quali sono gli orari del CUP del Giglio?", ["telefono", "sportello"]),
+    ("Quali sono gli orari del CUP telefonico del Giglio?", ["telefono", "telefono_extra"]),
+    ("Quali sono gli orari dello sportello prenotazioni del Giglio?", ["sportello"]),
+    ("Quali sono gli orari di visita ai degenti del Giglio?", ["visite"]),
+    ("Quali sono gli orari del CUP al Cervello?", ["guida", "visite"]),
+    ("Dove si trova il CUP del Giglio?", ["guida", "visite"]),
+])
+def test_schedule_retrieval_prioritizes_service_and_covers_channels(question, expected):
+    labels = {
+        "guida": {},
+        "visite": {"service": "visite_degenza", "channel": "in_presenza"},
+        "telefono": {"service": "cup", "channel": "telefono"},
+        "telefono_extra": {"service": "cup", "channel": "telefono"},
+        "sportello": {"service": "cup", "channel": "sportello"},
+    }
+    chunks = {
+        chunk_id: ("", {"facility_id": "giglio_cefalu", **metadata}, 0.1)
+        for chunk_id, metadata in labels.items()
+    }
+
+    assert select_schedule_passages(question, list(chunks), chunks, 2) == expected
 
 
 def test_postgresql_documents_are_chunked_for_the_shared_collection():

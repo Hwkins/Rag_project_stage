@@ -3,7 +3,7 @@ from types import SimpleNamespace
 import chromadb
 import pytest
 
-from indexing import index_local_documents
+from indexing import index_local_documents, parse_text_document
 from settings import CHROMA_COLLECTION
 
 
@@ -80,6 +80,29 @@ def test_reindexing_updates_current_chunks_and_removes_obsolete_ones(tmp_path):
     assert "Nuova sezione uno." in documents_by_id["prova_chunk_1"]
     assert "Nuova sezione due." in documents_by_id["prova_chunk_2"]
     assert statistics["removed_chunks"] == 2
+
+
+def test_txt_edits_can_add_retrieval_metadata_without_changing_chunk_text(tmp_path):
+    document = tmp_path / "orari.txt"
+    write_document(document, "Prenotazioni dalle 08:30 alle 13:00.", "Riferimenti.")
+    before = parse_text_document(document)
+    document.write_text(
+        "Titolo: Documento di prova\nCategoria: test\nPresidio: giglio_cefalu\n\n"
+        "Servizio: cup\nCanale: telefono\n"
+        "Prenotazioni dalle 08:30 alle 13:00.\n\nRiferimenti.\n",
+        encoding="utf-8",
+    )
+    after = parse_text_document(document)
+
+    assert [chunk["id"] for chunk in before] == [chunk["id"] for chunk in after]
+    assert [chunk["text"] for chunk in before] == [chunk["text"] for chunk in after]
+    assert after[0]["metadata"] == {
+        **before[0]["metadata"],
+        "facility_id": "giglio_cefalu",
+        "service": "cup",
+        "channel": "telefono",
+    }
+    assert after[1]["metadata"] == {**before[1]["metadata"], "facility_id": "giglio_cefalu"}
 
 
 def test_embedding_failure_preserves_existing_collection(tmp_path):

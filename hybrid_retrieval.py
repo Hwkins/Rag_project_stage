@@ -1,6 +1,8 @@
 import re
 from math import log
 
+from facility_registry import find_facility_in_text
+
 STOP_WORDS = {
     "a", "ai", "al", "alla", "alle", "come", "con", "cosa", "devo",
     "del", "della", "di", "e", "è", "gli", "i", "il", "in", "la", "le",
@@ -12,6 +14,65 @@ CONTEXT_SCOPE_PATTERN = re.compile(
     r"\s*\(riferito\s+a\s+[^)]*\)\s*",
     re.IGNORECASE,
 )
+SCHEDULE_PATTERN = re.compile(
+    r"\b(?:orari[oa]?|apertur[ae]|apre|aperto|aperta|chiude|chiusur[ae])\b"
+)
+SCHEDULE_SERVICES = {
+    "cup": re.compile(r"\b(?:cup|centro unico di prenotazione|prenotazion[ei])\b"),
+    "visite_degenza": re.compile(r"\b(?:visit[ae]|degent[ei]|visitator[ei])\b"),
+}
+CUP_CHANNELS = {
+    "telefono": re.compile(r"\b(?:telefon\w+|chiamare)\b"),
+    "sportello": re.compile(r"\b(?:sportell[oi]|di persona|in presenza)\b"),
+    "online": re.compile(r"\b(?:online|portale)\b"),
+}
+
+
+def select_schedule_passages(question, ranking_ids, chunks_by_id, limit):
+    """Usa gli orari annotati quando presidio e servizio sono espliciti."""
+    fallback = ranking_ids[:limit]
+    normalized = question.casefold()
+    if not SCHEDULE_PATTERN.search(normalized):
+        return fallback
+    facility = find_facility_in_text(question)
+    services = [
+        service for service, pattern in SCHEDULE_SERVICES.items()
+        if pattern.search(normalized)
+    ]
+    if facility is None or len(services) != 1:
+        return fallback
+
+    service = services[0]
+    candidates = []
+    for chunk_id in ranking_ids:
+        _, metadata, _ = chunks_by_id[chunk_id]
+        if (
+            metadata.get("facility_id") == facility.facility_id
+            and metadata.get("service") == service
+        ):
+            candidates.append((chunk_id, metadata.get("channel")))
+    if not candidates:
+        return fallback
+    if service != "cup":
+        return [chunk_id for chunk_id, _ in candidates[:limit]]
+
+    channels = {
+        channel for channel, pattern in CUP_CHANNELS.items()
+        if pattern.search(normalized)
+    }
+    if channels:
+        if not channels <= {channel for _, channel in candidates}:
+            return fallback
+        candidates = [candidate for candidate in candidates if candidate[1] in channels]
+
+    # Prima un passaggio per canale, poi eventuali integrazioni nello stesso canale.
+    first_by_channel = {}
+    for chunk_id, channel in candidates:
+        first_by_channel.setdefault(channel, chunk_id)
+    preferred = list(first_by_channel.values())
+    seen = set(preferred)
+    preferred.extend(chunk_id for chunk_id, _ in candidates if chunk_id not in seen)
+    return preferred[:limit]
 
 
 def tokenize(text):

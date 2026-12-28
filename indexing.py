@@ -13,6 +13,22 @@ from settings import (
     EMBEDDING_MODEL,
 )
 
+CHUNK_FIELDS = {"Servizio": "service", "Canale": "channel"}
+
+
+def parse_section(section):
+    """Separa i campi editoriali iniziali dal testo da indicizzare."""
+    lines = section.splitlines(keepends=True)
+    metadata = {}
+    for index, line in enumerate(lines):
+        label, separator, value = line.partition(":")
+        if not separator or label not in CHUNK_FIELDS:
+            return "".join(lines[index:]), metadata
+        if not value.strip():
+            raise ValueError(f"Metadato di sezione vuoto: {label}.")
+        metadata[CHUNK_FIELDS[label]] = value.strip()
+    raise ValueError("Il blocco contiene metadati ma nessun testo.")
+
 
 def parse_text_document(file_path):
     """Converte un documento TXT nel formato del progetto in chunk indicizzabili."""
@@ -44,20 +60,30 @@ def parse_text_document(file_path):
             f"Titolo e categoria di {file_path.name} non possono essere vuoti."
         )
 
-    return [
-        {
-            "id": f"{file_path.stem}_chunk_{chunk_number}",
-            "text": f"Titolo: {title}\nCategoria: {category}\n\n{section}",
-            "metadata": {
-                "title": title,
-                "category": category,
-                "source": file_path.name,
-                "type": "txt",
-                "chunk": chunk_number,
-            },
+    facility = next(
+        (line.removeprefix("Presidio:").strip()
+         for line in header_lines[2:] if line.startswith("Presidio:")),
+        "",
+    )
+    chunks = []
+    for chunk_number, section in enumerate(paragraphs[1:], start=1):
+        body, section_metadata = parse_section(section)
+        metadata = {
+            "title": title,
+            "category": category,
+            "source": file_path.name,
+            "type": "txt",
+            "chunk": chunk_number,
+            **section_metadata,
         }
-        for chunk_number, section in enumerate(paragraphs[1:], start=1)
-    ]
+        if facility:
+            metadata["facility_id"] = facility
+        chunks.append({
+            "id": f"{file_path.stem}_chunk_{chunk_number}",
+            "text": f"Titolo: {title}\nCategoria: {category}\n\n{body}",
+            "metadata": metadata,
+        })
+    return chunks
 
 
 def parse_pdf_document(file_path):

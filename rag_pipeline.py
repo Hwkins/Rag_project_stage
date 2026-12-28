@@ -5,7 +5,7 @@ from chromadb.errors import NotFoundError
 from ollama import chat, embed
 
 from grounding import verified_answer
-from hybrid_retrieval import fuse_rankings, lexical_search
+from hybrid_retrieval import fuse_rankings, lexical_search, select_schedule_passages
 from mock_service_scope import mock_review_indices
 from rag_schemas import GroundedAnswer
 from settings import (
@@ -183,11 +183,14 @@ def retrieve_hybrid_chunks(question):
     vector_ids = prioritize_facility_ids(question, vector_ids, chunks_by_id)
     lexical_ids = prioritize_facility_ids(question, lexical_ids, chunks_by_id)
 
-    hybrid_ids = fuse_rankings(
+    ranked_ids = fuse_rankings(
         vector_ids,
         lexical_ids,
-        limit=RETRIEVAL_RESULT_LIMIT,
+        limit=candidate_count,
         weights=(1.0, 1.25),
+    )
+    hybrid_ids = select_schedule_passages(
+        question, ranked_ids, chunks_by_id, RETRIEVAL_RESULT_LIMIT
     )
 
     documents = [chunks_by_id[chunk_id][0] for chunk_id in hybrid_ids]
@@ -205,10 +208,16 @@ def format_source(metadata):
 
 def document_passages(documents, metadatas):
     """Associa ogni passaggio documentale alla propria fonte."""
-    return [
-        f"Fonte: {format_source(metadata)}\nContenuto: {document}"
-        for document, metadata in zip(documents, metadatas)
-    ]
+    passages = []
+    for document, metadata in zip(documents, metadatas):
+        lines = [f"Fonte: {format_source(metadata)}"]
+        if service := metadata.get("service"):
+            lines.append(f"Servizio: {service.replace('_', ' ').upper()}")
+        if channel := metadata.get("channel"):
+            lines.append(f"Canale: {channel.replace('_', ' ')}")
+        lines.append(f"Contenuto: {document}")
+        passages.append("\n".join(lines))
+    return passages
 
 
 def build_context(documents, metadatas):
